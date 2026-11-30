@@ -1,4 +1,3 @@
-
 (function(){
 "use strict";
 const $=(s,r=document)=>r.querySelector(s);
@@ -19,7 +18,7 @@ function openWindow(app,title,icon,body,o={}){
   const b=el("div","body");b.append(body);const rz=el("div","rz");w.append(bar,b,rz);
   $("#windows").append(w);
   const tb=el("button",0,icon+" "+esc(title));$("#tasks").append(tb);
-  const win={w,tb,dirty:false};wins.add(win);
+  const win={w,tb,dirty:false};wins.add(win);window.NS&&NS.award&&wins.size>=5&&NS.award("multi");
   const focus=()=>{w.style.zIndex=++z;w.classList.remove("min");wins.forEach(x=>x.tb.classList.toggle("act",x===win))};
   w.addEventListener("pointerdown",focus);focus();
   tb.onclick=()=>{if(w.classList.contains("min")||!tb.classList.contains("act"))focus();else{w.classList.add("min");tb.classList.remove("act")}};
@@ -61,8 +60,8 @@ function openTerminal(){
    theme:a=>["purple","cyber","matrix"].includes(a[0])?(setTheme(a[0]),"Theme: "+a[0]):"Usage: theme purple|cyber|matrix",
    date:()=>new Date().toString(),version:()=>"NeonShell build "+NS_BUILD,whoami:()=>"guest",
    echo:a=>a.join(" "),clear:()=>{out.textContent="";return ""},
-   matrix:()=>{matrix();return "Wake up..."},
-   sudo:()=>"Nice try. Permission denied.",
+   matrix:()=>{matrix();window.NS&&NS.award&&NS.award("matrix");return "Wake up..."},
+   sudo:()=>{window.NS&&NS.award&&NS.award("sudo");return "Nice try. Permission denied."},
    hack:()=>"Access granted. (Just kidding.)"
   };
   inp.addEventListener("keydown",e=>{
@@ -131,10 +130,11 @@ function matrix(){
 }
 
 /* ---------- Desktop, start menu, clock, to-do ---------- */
+function addAppUI(id){const a=apps[id],i=el("div","icon",`<span>${a.icon}</span>${a.name}`);
+  i.tabIndex=0;i.ondblclick=()=>launch(id);i.onkeydown=e=>{if(e.key==="Enter")launch(id)};$("#icons").append(i);
+  const b=el("button",0,a.icon+" "+a.name);b.onclick=()=>{launch(id);$("#start").hidden=true};$("#start").append(b)}
 function buildDesktop(){
-  Object.keys(apps).forEach(id=>{const a=apps[id],i=el("div","icon",`<span>${a.icon}</span>${a.name}`);
-    i.tabIndex=0;i.ondblclick=()=>launch(id);i.onkeydown=e=>{if(e.key==="Enter")launch(id)};$("#icons").append(i);
-    const b=el("button",0,a.icon+" "+a.name);b.onclick=()=>{launch(id);$("#start").hidden=true};$("#start").append(b)});
+  Object.keys(apps).forEach(addAppUI);
   $("#startbtn").onclick=e=>{e.stopPropagation();$("#start").hidden=!$("#start").hidden};
   document.addEventListener("pointerdown",e=>{if(!e.target.closest("#start,#startbtn"))$("#start").hidden=true});
   const tick=()=>{const d=new Date();$("#clock").textContent=d.toLocaleTimeString([],{hour:"2-digit",minute:"2-digit"})+"\n"+d.toLocaleDateString()};
@@ -170,7 +170,7 @@ async function checkUpdate(){
   }catch(e){/* offline or blocked: try again next cycle */}
 }
 
-buildDesktop();boot();
+window.NS={apps,openWindow,toast,store,el,esc,launch,addAppUI,wins};buildDesktop();boot();
 setInterval(checkUpdate,45000);checkUpdate();
 window.addEventListener("beforeunload",e=>{if(anyDirty()){e.preventDefault();e.returnValue=""}});
 })();
